@@ -1,6 +1,7 @@
 import { Vector } from 'matter-js';
 import type { Point,Track } from '../../../shared/race';
 
+/** 通过检查点：需要沿行进方向从 gate 前侧穿到后侧，且横向误差不超过路宽。 */
 export function hitGate(before:Point,after:Point,track:Track,target:number) {
  const gate=track.marks[target];
  const origin=track.marks[(target+track.marks.length-1)%track.marks.length];

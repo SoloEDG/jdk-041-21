@@ -1,8 +1,17 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { segments } from '../lib/geometry';
+import { stationFrame } from '../../station';
 import type { Car, Track } from '../../../shared/race';
-defineProps<{ track:Track; car:Car; ghost:Car|null; next:number }>();
+const props=defineProps<{ track:Track; car:Car; ghost:Car|null; next:number; occupied?:boolean }>();
 const pose=(car:Car)=>'translate('+car.x+' '+car.y+') rotate('+car.angle*180/Math.PI+')';
+const frame=computed(()=>stationFrame(props.track));
+const local=computed(()=>{
+ const f=frame.value;
+ if(!f)return null;
+ return {x:f.entry.x,y:f.entry.y,deg:f.angle*180/Math.PI,span:f.span,spec:f.spec};
+});
+const occupied=computed(()=>props.occupied??false);
 </script>
 <template>
 <svg viewBox="0 0 820 432" aria-label="拉力赛道" data-testid="circuit">
@@ -10,6 +19,20 @@ const pose=(car:Car)=>'translate('+car.x+' '+car.y+') rotate('+car.angle*180/Mat
  <rect width="820" height="432" fill="url(#terrain)"/>
  <line v-for="{a,b,i} in segments(track)" :key="'side'+i" :x1="a.x" :y1="a.y" :x2="b.x" :y2="b.y" stroke="#0a282c" :stroke-width="track.width*2+10" stroke-linecap="round"/>
  <line v-for="{a,b,i} in segments(track)" :key="'road'+i" :x1="a.x" :y1="a.y" :x2="b.x" :y2="b.y" :stroke="track.gravel.includes(i)?'#8b7565':'#465658'" :stroke-width="track.width*2" stroke-linecap="round"/>
+ <g v-if="local" data-testid="station" :data-station-id="track.station!.id"
+  :transform="'translate('+local.x+' '+local.y+') rotate('+local.deg+')'">
+  <rect :x="-local.spec.mouth/2" y="0" :width="local.spec.mouth" :height="local.spec.berthDepth+local.spec.berthWidth/2" fill="#345147" opacity=".92"/>
+  <rect :x="local.span-local.spec.mouth/2" y="0" :width="local.spec.mouth" :height="local.spec.berthDepth+local.spec.berthWidth/2" fill="#345147" opacity=".92"/>
+  <rect :x="local.span/2-local.spec.berthLength/2" :y="local.spec.berthDepth-local.spec.berthWidth/2"
+   :width="local.spec.berthLength" :height="local.spec.berthWidth" rx="3"
+   fill="#5b7b6a" :opacity="occupied?.8:.45" stroke="#e8d3a4" stroke-width="1.5"
+   data-testid="berth" :data-occupied="occupied" data-berth-id="berth"/>
+  <text :x="local.span/2" :y="local.spec.berthDepth+3" text-anchor="middle" font-size="9" fill="#f4e6c5">泊位</text>
+  <rect :x="-local.spec.mouth/2" y="-3" :width="local.spec.mouth" height="6" fill="#ffd098" data-testid="entry-gate"/>
+  <rect :x="local.span-local.spec.mouth/2" y="-3" :width="local.spec.mouth" height="6" fill="#93caba" data-testid="exit-gate"/>
+  <text x="0" y="-6" text-anchor="middle" font-size="9" fill="#ffd098">入站</text>
+  <text :x="local.span" y="-6" text-anchor="middle" font-size="9" fill="#93caba">离站</text>
+ </g>
  <line v-for="{a,b,i} in segments(track)" :key="'center'+i" :x1="a.x" :y1="a.y" :x2="b.x" :y2="b.y" stroke="#a8b6a3" stroke-width="1" stroke-dasharray="6 8" opacity=".7"/>
  <circle v-for="(p,i) in track.marks" :key="i" :cx="p.x" :cy="p.y" :r="i===next?13:5" :fill="i===next?'#fdce7e':'#9eada6'" :data-next="i===next"/>
  <g v-if="ghost" :transform="pose(ghost)" opacity=".55" data-testid="ghost-car"><rect x="-12" y="-7" width="24" height="14" rx="3" fill="#c3ffe8"/></g>
